@@ -166,7 +166,7 @@ If you use this code, the trained networks or the labels, please cite:
              Burgers vectors at FCC grain boundaries from Nye-tensor maps},
   author  = {Woguem, Yen Fred and Taupin, Vincent and Gu{\'e}nol{\'e}, Julien},
   year    = {2026},
-  note    = {Submitted}
+  note    = {In preparation}
 }
 ```
 
