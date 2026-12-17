@@ -9,6 +9,10 @@ Figures (PDF vectoriel + PNG 300 dpi, largeur pleine page 180 mm) dans revision_
   fig5_physique        Frank-Bilby (espacement, parité, |b| prédit, erreur relative), Read-Shockley, E_d/K
   fig6_grands_angles   indicateurs de fiabilité (joints avec / sans référence) et profil d'énergie d'un exemple
   avec --supp : supp_joints/<joint>.png (une carte par joint) et figS_tuiles (tuiles d'entraînement augmentées)
+  avec --experimental : fig9_experimental, joints Al [111] Sigma13b et Sigma19b vus en HAADF-STEM : colonnes atomiques
+      (nye_image/<joint>/colonnes.csv, écrit par nye_image.py) et carte de Nye calculée sur l'image, avec les
+      dislocations de la carte, les détections du réseau alpha_i3 seul (modeles/unet_c3_g0.pt) et celles de B1.
+      La carte et les détections sont recalculées par nye_image.analyse : rien n'est lu dans les sorties imprimées.
 Tableaux : figures_npj/frank_bilby.csv (une ligne par joint [001], et [111] jusqu'à 30°) et figures_npj/tableau1_donnees.csv.
 
 Usage (depuis revision_article1/) :
@@ -18,6 +22,7 @@ Usage (depuis revision_article1/) :
   python3 -u figures_article.py --exemple-energie Cu_stgb111_3               joint du panneau (c) de la Fig. 6
   python3 -u figures_article.py --supp             en plus : une carte en anglais par joint (supp_joints/) et figS_tuiles
   python3 -u figures_article.py --seulement 2 --supp --annexes --carte jet   + tableaux LaTeX des informations supplémentaires (annexes/)
+  python3 -u figures_article.py --experimental     seulement la figure des images expérimentales (fig9_experimental)
   Fig. 3 du manuscrit : toujours deux versions, fig2_exemples_jet et fig2_exemples_gris ; --carte ne règle que les cartes supplémentaires
 Chaque figure est indépendante : si une entrée manque, la figure est sautée avec un message, les autres sont faites.
 """
@@ -366,7 +371,7 @@ def fig3(plt):
     # (b, c) précision-rappel
     for col, (s, lab) in enumerate((("toutes", "all axes"), ("stgb110", "[110]")), start=1):
         ax = fig.add_subplot(gs[0, col])
-        meths = (("reseau", C_NET, "network"), ("B1_unique", C_SIMPLE, "B1, single tuning"), ("B2_unique", "#6a4ce2", "B2, single tuning"))
+        meths = (("reseau", C_NET, "network"), ("B1_unique", C_SIMPLE, "B1"), ("B2_unique", "#6a4ce2", "B2"))
         if not any(r["methode"] == "B1_unique" for r in pr):
             print("  ATTENTION : pr_tirages/pr.csv ne contient pas le réglage unique (relancer pr_et_tirages.py) ; "
                   "courbes des méthodes simples réglées sur cartes propres")
@@ -442,7 +447,7 @@ def fig4(plt, rows=("",), name="fig4_robustesse"):
             if c3:
                 ax.plot(x, g(c3), "^-", color=C_C3, ms=3, lw=1.0, label="network, only α_i3 as input")
             ax.plot(x, [sf1.get((s, k, round(lv, 2)), np.nan) for k, lv in L], "s-", color=C_SIMPLE, ms=3,
-                    label="best simple method (single tuning)")
+                    label="best simple method")
             ax.set_ylim(0, 1.05)
             if i == 0:
                 ax.set_title(NOISE_EN[kind], fontsize=7.5)
@@ -456,9 +461,7 @@ def fig4(plt, rows=("",), name="fig4_robustesse"):
         ax.plot(R, [res.get(("c3", s, "reseau", r, "aucun"), np.nan) for r in R], "^-", color=C_C3, ms=3, lw=1.0)
         mres = ("B1_unique", "B2_unique")
         if not any(k[2] == "B1_unique" for k in res):
-            print("  ATTENTION : resolution/ensemble/resultats.csv ne contient pas le réglage unique (relancer resolution.py) ; "
-                  "méthodes simples re-réglées à chaque résolution")
-            mres = ("B1_regle", "B2_regle")
+            raise FileNotFoundError("resolution/ensemble/resultats.csv sans le réglage de l'article (relancer resolution.py)")
         ax.plot(R, [np.nanmax([res.get(("ensemble", s, m, r, "aucun"), np.nan) for m in mres])
                     for r in R], "s-", color=C_SIMPLE, ms=3)
         if i == 0:
@@ -791,21 +794,19 @@ def write_tex(name, txt):
 
 
 def ann_parametres():
-    rows = ["\\begin{tabular}{lcccccc}", "\\toprule",
-            "Tuning & \\multicolumn{3}{c}{B1: $\\sigma$, threshold, min. distance} & \\multicolumn{3}{c}{B2: $\\sigma$, threshold, min. area} \\\\",
+    rows = ["\\begin{tabular}{cccccc}", "\\toprule",
+            "\\multicolumn{3}{c}{B1: $\\sigma$, threshold, min. distance} & \\multicolumn{3}{c}{B2: $\\sigma$, threshold, min. area} \\\\",
             "\\midrule"]
     for r in read(os.path.join(REV, "reglage_unique", "parametres.csv")):
-        name = {"unique": "single (main)", "propre": "clean maps only"}.get(r["reglage"], r["reglage"])
-        rows.append(f"{name} & {r['B1_sigma']} & {r['B1_rel']} & {r['B1_dmin']} & {r['B2_sigma']} & {r['B2_rel']} & {r['B2_amin']} \\\\")
-    rows.append("\\midrule")
-    for r in read(os.path.join(REV, "reglage_methodes_simples", "parametres.csv")):
-        rows.append(f"oracle, {cond_label(r['bruit'], float(r['niveau']))} & {r['B1_sigma']} & {r['B1_rel']} & {r['B1_dmin']} & "
-                    f"{r['B2_sigma']} & {r['B2_rel']} & {r['B2_amin']} \\\\")
+        if r["reglage"] != "unique":                     # seul réglage utilisé dans l'article
+            continue
+        rows.append(f"{r['B1_sigma']} & {r['B1_rel']} & {r['B1_dmin']} & {r['B2_sigma']} & {r['B2_rel']} & {r['B2_amin']} \\\\")
     rows += ["\\bottomrule", "\\end{tabular}"]
     write_tex("tabS_parametres.tex", "\n".join(rows) + "\n")
 
 
 def ann_oracle():
+    """Contrôle défavorable au réseau : méthodes simples re-réglées en connaissant le bruit du test (oracle), en SI seulement."""
     net = net_table(os.path.join(EVAL, "resume.csv"))
     uni, _ = simple_unique()
     ora = {}
@@ -815,7 +816,7 @@ def ann_oracle():
             ora[k] = max(ora.get(k, 0.0), fnum(r["f1"]))
     rows = ["\\begin{tabular}{lcccccc}", "\\toprule",
             "Condition & \\multicolumn{3}{c}{$F_1$, all axes} & \\multicolumn{3}{c}{$F_1$, [110]} \\\\",
-            " & network & simple, single & simple, oracle & network & simple, single & simple, oracle \\\\", "\\midrule"]
+            " & network & simple & simple, oracle & network & simple & simple, oracle \\\\", "\\midrule"]
     lvls = [("aucun", 0.0)] + [(k, lv) for k in ("blanc", "correle", "rayures") for lv in (0.1, 0.2, 0.3, 0.5)]
     for k, lv in lvls:
         cells = []
@@ -831,10 +832,10 @@ def ann_tirages():
     T = read(os.path.join(REV, "pr_tirages", "tirages.csv"))
     d = {(r["bruit"], round(float(r["niveau"]), 2), r["serie"], r["methode"]): (fnum(r["f1_moyen"]), fnum(r["f1_ecart_type"])) for r in T}
     uni = any(r["methode"] == "B1_unique" for r in T)
-    m1, m2, tag = ("B1_unique", "B2_unique", "single tuning") if uni else ("B1", "B2", "oracle")
     if not uni:
-        print("  ATTENTION : tirages.csv sans réglage unique (relancer pr_et_tirages.py) ; tableau en réglage oracle")
-    rows = ["\\begin{tabular}{llccc}", "\\toprule", f"Axes & Condition & network & B1 ({tag}) & B2 ({tag}) \\\\", "\\midrule"]
+        raise FileNotFoundError("pr_tirages/tirages.csv sans le réglage de l'article (relancer pr_et_tirages.py)")
+    m1, m2 = "B1_unique", "B2_unique"
+    rows = ["\\begin{tabular}{llccc}", "\\toprule", "Axes & Condition & network & B1 & B2 \\\\", "\\midrule"]
     for s, lab in (("toutes", "all"), ("stgb110", "[110]"), ("stgb111", "[111]")):
         for k in ("blanc", "correle", "rayures"):
             for lv in (0.2, 0.5):
@@ -846,7 +847,7 @@ def ann_tirages():
 
 
 def ann_resolution():
-    """Test de résolution : réseau (ensemble, α_i3 seul) contre méthodes simples en réglage unique et re-réglées."""
+    """Test de résolution : réseau (ensemble, α_i3 seul) contre méthodes simples (réglage de l'article, le seul utilisé)."""
     res = {}
     for tag in ("ensemble", "c3"):
         p = os.path.join(REV, "resolution", tag, "resultats.csv")
@@ -861,15 +862,15 @@ def ann_resolution():
         v = [get("ensemble", s, m, r, k, "f1") for m in ms]
         v = [x for x in v if not np.isnan(x)]
         return max(v) if v else np.nan
-    rows = ["\\begin{tabular}{llcccccccc}", "\\toprule",
-            "Axes & $r$, noise & \\multicolumn{4}{c}{$F_1$} & \\multicolumn{2}{c}{Family} & \\multicolumn{2}{c}{$|\\Delta\\mathbf{b}|$ (\\AA)} \\\\",
-            " & & Net & Net, $\\alpha_{i3}$ & Simple & Simple, re-tuned & Net & Simple & Net & Simple \\\\", "\\midrule"]
+    rows = ["\\begin{tabular}{llccccccc}", "\\toprule",
+            "Axes & $r$, noise & \\multicolumn{3}{c}{$F_1$} & \\multicolumn{2}{c}{Family} & \\multicolumn{2}{c}{$|\\Delta\\mathbf{b}|$ (\\AA)} \\\\",
+            " & & Net & Net, $\\alpha_{i3}$ & Simple & Net & Simple & Net & Simple \\\\", "\\midrule"]
     for s, lab in (("", "all"), ("stgb110", "[110]")):
         for r in (0.5, 1.0, 1.5, 2.0, 3.0):
             for k in ("aucun", "blanc"):
                 noise = "clean" if k == "aucun" else "white 20\\%"
                 cells = [f3(get("ensemble", s, "reseau", r, k, "f1")), f3(get("c3", s, "reseau", r, k, "f1")),
-                         f3(best(s, ("B1_unique", "B2_unique"), r, k)), f3(best(s, ("B1_regle", "B2_regle"), r, k)),
+                         f3(best(s, ("B1_unique", "B2_unique"), r, k)),
                          f3(get("ensemble", s, "reseau", r, k, "famille")), f3(get("ensemble", s, "B1+integrale_unique", r, k, "famille")),
                          f3(get("ensemble", s, "reseau", r, k, "erreur_b_A")), f3(get("ensemble", s, "B1+integrale_unique", r, k, "erreur_b_A"))]
                 rows.append(f"{{{lab}}} & {r:.1f}~\\AA, {noise} & " + " & ".join(cells) + " \\\\")
@@ -1448,6 +1449,183 @@ def fig_physique(plt, tab):
     print(f"  tableau : {os.path.join(OUT, 'physique_tous.csv')}")
 
 
+# ============================================================
+# Fig. 9 : images expérimentales (HAADF-STEM, Al [111])
+EXP_JOINTS = [("sigma13b", r"Al $\Sigma13b$ [111]")]   # Sigma19b : voir le test de rotation (SI S15)
+EXP_A = 4.05            # Å, Al
+EXP_DONNEES = os.path.join(os.path.dirname(REV), "donnees_stem_al111")
+EXP_IMAGES = {          # image et binning utilisés par nye_image.py pour écrire nye_image/<joint>/colonnes.csv
+    "sigma13b": dict(fichier="1616 15.5 Mx HAADF_Sigma 13b_Symmetric_variant_I_Figure 2(b).emd", binning=1),
+    "sigma19b": dict(fichier="1230 STEM HAADF_Sigma 19b_Symmetric_variant_II_Figure 6(a).emd", binning=4),
+}
+EXP_ZONE = {}           # zone x0,x1,y0,y1 (Å) si --zone a été utilisée avec nye_image.py, ex. {"sigma19b": (0, 120, 0, 90)}
+
+
+def exp_resultats(nom):
+    """Recalcule, à partir des colonnes, la carte de Nye et les détections, exactement comme nye_image.py."""
+    import nye_image as ni
+    xy = ni.colonnes_depuis_csv(os.path.join(REV, "nye_image", nom, "colonnes.csv"))
+    if nom in EXP_ZONE:
+        x0, x1, y0, y1 = EXP_ZONE[nom]
+        xy = xy[(xy[:, 0] >= x0) & (xy[:, 0] <= x1) & (xy[:, 1] >= y0) & (xy[:, 1] <= y1)]
+    modele = os.path.join(REV, "modeles", "unet_c3_g0.pt")
+    res = ni.analyse(xy, EXP_A, modele=modele if os.path.exists(modele) else None)
+    res["xy0"] = xy                       # colonnes dans le repère de l'image (Å), même ordre que res["xy"]
+    return res
+
+
+def exp_image(nom, res):
+    """Image HAADF (signal DCFI si présent, comme nye_image.py) ré-échantillonnée dans le repère redressé de la carte :
+    la rotation et la translation sont ajustées (Procrustes) entre les colonnes de l'image et les colonnes redressées."""
+    import nye_image as ni
+    from scipy.ndimage import map_coordinates
+    info = EXP_IMAGES.get(nom)
+    chemin = os.path.join(EXP_DONNEES, info["fichier"]) if info else ""
+    if not os.path.exists(chemin):
+        print(f"     image absente ({chemin}) : panneau de gauche sans image")
+        return None
+    im, ax, b = ni.image_moyenne(chemin, "auto", info["binning"], None, True)
+    unite = str(ax.units).strip().lower()
+    p = ax.scale * b * {"nm": 10.0, "å": 1.0, "a": 1.0, "pm": 0.01}[unite]
+    A, B = res["xy0"], res["xy"]
+    ca, cb = A.mean(0), B.mean(0)
+    U, _, Vt = np.linalg.svd((B - cb).T @ (A - ca))
+    R = U @ Vt                                            # B - cb = R (A - ca)
+    print(f"     image {im.shape}, pixel {p:.4f} Å ; écart du recalage colonnes -> repère redressé : "
+          f"{np.sqrt(np.mean(np.sum(((A - ca) @ R.T - (B - cb)) ** 2, 1))):.3f} Å")
+    return im, p, R, ca, cb
+
+
+def fig9_experimental(plt):
+    """Une colonne par joint : (a) image HAADF, puis la même carte de Nye trois fois, avec (b) le réseau, (c) B1 et
+    B1 + intégrale, (d) B2. Une méthode par carte : les marqueurs ne se recouvrent pas. Marqueurs des méthodes simples
+    en blanc cerné de noir, comme les références dans la Fig. 3 ; réseau aux couleurs des familles."""
+    import matplotlib.patheffects as pe
+    from matplotlib.lines import Line2D
+    from scipy.ndimage import map_coordinates
+    PIX = 0.5
+    HY = 9.0
+    R_ = [exp_resultats(nom) for nom, _ in EXP_JOINTS]
+    n = len(EXP_JOINTS)
+    fig = plt.figure(figsize=(W_FULL, 6.4))
+    gs = fig.add_gridspec(4, n, hspace=0.42, wspace=0.22, left=0.09, right=0.86, top=0.95, bottom=0.2)
+    contour = [pe.withStroke(linewidth=2.6, foreground="black")]
+    im_map, ax_maps = None, []
+    for c, ((nom, titre), res) in enumerate(zip(EXP_JOINTS, R_)):
+        print(f"  {nom} ...", flush=True)
+        M, gx, gy, yg = res["M"], res["gx"], res["gy"], res["y_gb"]
+        ratio = res["frank_mesure"] / res["frank_attendu"]
+        # (a) image HAADF dans le repère de la carte
+        ax = fig.add_subplot(gs[0, c])
+        img = exp_image(nom, res)
+        if img is not None:
+            im, p, Rm, ca, cb = img
+            X, Y = np.meshgrid(np.arange(gx[0], gx[-1], 0.1), np.arange(yg - HY, yg + HY, 0.1))
+            P = (np.stack([X.ravel(), Y.ravel()], 1) - cb) @ Rm + ca          # repère redressé -> image (Å)
+            I = map_coordinates(im, [P[:, 1] / p, P[:, 0] / p], order=1, mode="nearest").reshape(X.shape)
+            lo, hi = np.percentile(I, [1, 99.5])
+            ax.imshow(I, origin="lower", cmap="gray", vmin=lo, vmax=hi, extent=[gx[0], gx[-1], -HY, HY],
+                      interpolation="bilinear")
+        else:
+            xy = res["xy"]
+            ax.plot(xy[:, 0], xy[:, 1] - yg, ".", ms=2, color="0.2", mew=0)
+        ax.set_title(f"{titre}: HAADF-STEM image (θ = {res['theta']:.1f}°, Frank check {ratio:.3f})",
+                     fontsize=7.5, loc="left")
+        letter(ax, "a", dx=-0.1)
+        axes = [ax]
+        A = np.hypot(M[2], M[5])
+        A = A / np.percentile(A, 99.7)
+        sel = np.abs(gy - yg) <= 6.0
+        taches = []
+        for x in np.atleast_1d(res.get("taches_x", [])):
+            if gx[0] + 5 <= x <= gx[-1] - 5:
+                i = int(round((x - gx[0]) / PIX))
+                taches.append((x, gy[sel][int(np.argmax(A[i, sel]))] - yg))
+        smp = res.get("simples", {})
+        b1 = smp.get("B1", np.zeros((0, 2)))
+        b2 = smp.get("B2", np.zeros((0, 2)))
+        b1b = smp.get("B1_b", np.zeros((0, 2)))
+        dets = res.get("detections", [])
+        titres = [f"Nye map from (a), network: {len(dets)} detections",
+                  f"Same map, B1: {len(b1)} detections; arrows: B1 + integral",
+                  f"Same map, B2: {len(b2)} detections"]
+        for k in range(3):
+            ax = fig.add_subplot(gs[k + 1, c])
+            im_map = ax.imshow(A.T, origin="lower", extent=[gx[0], gx[-1], gy[0] - yg, gy[-1] - yg], cmap="jet",
+                               vmin=0, vmax=1, interpolation="nearest")
+            for x, y in taches:                                      # référence : dislocations de la carte
+                circ = plt.Circle((x, y), 2.5, fill=False, lw=1.4, ec="#ff00ff", ls="--", zorder=3)
+                circ.set_path_effects([pe.withStroke(linewidth=2.4, foreground="black")])
+                ax.add_patch(circ)
+            if k == 0:
+                for q in dets:
+                    x, y = gx[0] + q[0] * PIX, gy[0] + q[1] * PIX - yg
+                    f = q[2]
+                    bx, by = float(q[4][0]), float(q[4][1])
+                    if np.hypot(bx, by) > 0.3:
+                        a_ = ax.annotate("", xy=(x + 1.5 * bx, y + 1.5 * by), xytext=(x, y), zorder=5,
+                                         arrowprops=dict(arrowstyle="-|>", color="white", lw=1.1, mutation_scale=7))
+                        a_.arrow_patch.set_path_effects(contour)
+                    ln, = ax.plot(x, y, FAM_MK[f], ms=6.5, color=FAM_COL[f], mec="black", mew=0.7, zorder=6)
+                    ln.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
+            elif k == 1:
+                for (x, y), bb in zip(b1, b1b):
+                    if np.hypot(*bb) > 0.3:
+                        a_ = ax.annotate("", xy=(x + 1.5 * bb[0], y - yg + 1.5 * bb[1]), xytext=(x, y - yg), zorder=4,
+                                         arrowprops=dict(arrowstyle="-|>", color="white", lw=1.1, mutation_scale=7))
+                        a_.arrow_patch.set_path_effects(contour)
+                if len(b1):
+                    ln, = ax.plot(b1[:, 0], b1[:, 1] - yg, "+", ms=8, mew=2.0, color="white", zorder=5)
+                    ln.set_path_effects(contour)
+            else:
+                if len(b2):
+                    ln, = ax.plot(b2[:, 0], b2[:, 1] - yg, "x", ms=7, mew=2.0, color="white", zorder=5)
+                    ln.set_path_effects(contour)
+            ax.set_title(titres[k], fontsize=7.5, loc="left")
+            letter(ax, "bcd"[k], dx=-0.1)
+            axes.append(ax)
+            ax_maps.append(ax)
+        for ax in axes:
+            ax.set_xlim(gx[0], gx[-1])
+            ax.set_ylim(-HY, HY)
+            ax.set_aspect("equal")
+            ax.grid(False)
+            ax.set_ylabel("y (Å)")
+        axes[-1].set_xlabel("x along the boundary (Å)")
+        print(f"     theta {res['theta']:.2f}°, Frank {ratio:.3f}, {len(dets)} détections du réseau, "
+              f"{len(b1)} B1, {len(b2)} B2, {len(taches)} dislocations de la carte (hors bords)", flush=True)
+    for ax in ax_maps:
+        ax.apply_aspect()
+    p1, p3 = ax_maps[-1].get_position(), ax_maps[0].get_position()   # barre de couleur le long des trois cartes
+    cax = fig.add_axes([p1.x1 + 0.015, p1.y0, 0.012, p3.y1 - p1.y0])
+    cb_ = fig.colorbar(im_map, cax=cax, orientation="vertical")
+    cb_.set_label("‖α$_{i3}$‖ / 99.7th percentile", fontsize=6.5)
+    cb_.ax.tick_params(labelsize=6)
+    from matplotlib.patches import Circle
+    from matplotlib.legend_handler import HandlerPatch
+
+    class CercleTirets(HandlerPatch):                     # même cercle en pointillé que sur les cartes
+        def create_artists(self, legend, orig, x0, y0, width, height, fontsize, trans):
+            c_ = Circle((x0 + width / 2, y0 + height / 2), 0.95 * height, fill=False,
+                        ec="#ff00ff", ls=(0, (2.2, 1.6)), lw=1.4, transform=trans)
+            c_.set_path_effects([pe.withStroke(linewidth=2.4, foreground="black")])
+            return [c_]
+
+    cercle = Circle((0, 0), 1, label="dislocation of the measured map")
+    h = [cercle,
+         Line2D([], [], marker="+", ls="", color="white", mew=2.0, ms=8, label="B1"),
+         Line2D([], [], marker="x", ls="", color="white", mew=2.0, ms=7, label="B2"),
+         Line2D([0, 1], [0, 0], color="white", lw=1.1, label="Burgers vector (×1.5)")]
+    for x in h[1:]:
+        x.set_path_effects(contour)
+    h += [Line2D([], [], marker=mk, ls="", color=c_, mec="black", mew=0.7, ms=6, label=f"network: {f_}")
+          for c_, mk, f_ in zip(FAM_COL, FAM_MK, FAM_EN)]
+    fig.legend(handles=h, loc="upper center", bbox_to_anchor=(0.5, 0.115), ncol=3, fontsize=6.3,
+               handler_map={Circle: CercleTirets()})
+    save(fig, "fig9_experimental")
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seulement", type=int, choices=(2, 3, 4, 5, 6))
@@ -1457,6 +1635,8 @@ def main():
     ap.add_argument("--annexes", action="store_true", help="écrit les tableaux LaTeX des informations supplémentaires")
     ap.add_argument("--supp", action="store_true", help="ajoute les figures supplémentaires : une carte par joint et les tuiles")
     ap.add_argument("--exemple-energie", default=None, help="joint du panneau 6c (défaut : Cu [111] le plus proche de 27,8°)")
+    ap.add_argument("--experimental", action="store_true",
+                    help="seulement la figure des images expérimentales HAADF-STEM (fig9_experimental)")
     ap.add_argument("--espacements", action="store_true",
                     help="seulement les trois figures d'espacement sur toute la plage angulaire ([001], [110], [111]) et leur tableau")
     a = ap.parse_args()
@@ -1464,6 +1644,10 @@ def main():
     CARTE = a.carte
     plt = setup()
     os.makedirs(OUT, exist_ok=True)
+    if a.experimental:
+        print("Fig. 9 (images expérimentales) ...", flush=True)
+        fig9_experimental(plt)
+        return
     if a.espacements:
         print("Fig. 7 (espacements) et Fig. 8 (physique), toute la plage angulaire ...", flush=True)
         fig_physique(plt, fig_espacements(plt))

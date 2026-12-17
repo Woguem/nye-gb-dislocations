@@ -87,7 +87,7 @@ flowchart LR
 
 | Folder | Content |
 |:--|:--|
-| 📜 [`scripts/`](scripts) | every step of the study: Nye maps, DXA labels, training tiles, training, evaluation, simple methods, noise, resolution, energies, figures |
+| 📜 [`scripts/`](scripts) | every step of the study: Nye maps, DXA labels, training tiles, training, evaluation, simple methods, noise, resolution, energies, figures, and the Nye map computed from an experimental HAADF-STEM image |
 | 🧠 [`modeles/`](modeles) | `unet_c9_g0/1/2.pt`: the **ensemble** of the paper (9 Nye components) · `unet_c3_g0.pt`: only α<sub>i3</sub> · `unet_c9_sanspaires_g0.pt`: without synthetic close pairs · `meta.json`: fixed scale *s* = 0.06409 Å⁻¹ |
 | 🏷️ [`etiquettes/`](etiquettes) | `etiquettes.csv`: DXA labels (position, family, Burgers vector, reliability) of the 136 boundaries |
 
@@ -99,6 +99,7 @@ flowchart LR
 conda create -n nye_gb python=3.11
 conda activate nye_gb
 pip install numpy scipy matplotlib torch atomman ovito
+pip install hyperspy atomap        # only for the test on experimental images (nye_image.py)
 ```
 
 <details>
@@ -147,6 +148,9 @@ Each script describes its options and outputs in its first lines. Run them from 
 | 8 | `energie_atomes.py` | EAM energy of every atom |
 | 9 | `analyse_grands_angles.py` | reference-free reliability indicators |
 | 10 | `physique.py`, `figures_article.py`, `vues_atomiques.py` | Frank–Bilby analysis, figures and tables |
+| 11 | `nye_image.py`, `figures_article.py --experimental` | test on experimental data: atomic columns of a HAADF-STEM image → Nye map → network (Al Σ13b [111]) |
+
+The HAADF-STEM images are not redistributed. They are available from Saood et al. at [doi:10.5281/zenodo.10491520](https://doi.org/10.5281/zenodo.10491520); `nye_image.py --test` checks the procedure on synthetic bicrystals without any image.
 
 All random seeds are fixed.
 
