@@ -1,0 +1,85 @@
+{
+ "families": [
+  "stair-rod 1/6<110>",
+  "Hirth 1/3<100>",
+  "Shockley 1/6<112>",
+  "paire Shockley 1/3<110>",
+  "Frank 1/3<111>",
+  "parfaite 1/2<110>",
+  "a<100>"
+ ],
+ "components": [
+  "M11",
+  "M12",
+  "M13",
+  "M21",
+  "M22",
+  "M23",
+  "M31",
+  "M32",
+  "M33"
+ ],
+ "scale": 0.11316131800413132,
+ "nye_sign": -1.0,
+ "tile": 96,
+ "pixel_A": 0.5,
+ "templates": [
+  "Al_stgb001_1",
+  "Al_stgb001_29",
+  "Al_stgb110_1",
+  "Al_stgb110_22",
+  "Al_stgb110_23",
+  "Al_stgb110_32",
+  "Al_stgb111_1",
+  "Cu_stgb001_1",
+  "Cu_stgb001_29",
+  "Cu_stgb110_1",
+  "Cu_stgb110_11",
+  "Cu_stgb110_22",
+  "Cu_stgb110_23",
+  "Cu_stgb110_32",
+  "Cu_stgb111_1"
+ ],
+ "scale_range": [
+  0.85,
+  1.15
+ ],
+ "blur_max_px": 1.0,
+ "res_p": 0.5,
+ "res_range_A": [
+  0.5,
+  3.0
+ ],
+ "intensity": 0.1,
+ "noise_p": 0.8,
+ "noise_max": 0.35,
+ "corr_len_px": [
+  1.0,
+  3.0
+ ],
+ "noise_train": [
+  "blanc",
+  "correle"
+ ],
+ "noise_test_only": [
+  "rayures"
+ ],
+ "paste_p": 0.25,
+ "pair_dist_A": [
+  3.5,
+  6.0
+ ],
+ "heat_sigma_px": 1.5,
+ "b_radius_px": 2.0,
+ "ignore_r_A": 4.0,
+ "labels_columns": [
+  "px",
+  "py",
+  "famille(-1=ignorée)",
+  "bx_A",
+  "by_A",
+  "bz_A",
+  "présent"
+ ],
+ "axes": "tuile[c, ix, iy] : axe 1 = x (le long du joint), axe 2 = y (normale au joint)"
+}
