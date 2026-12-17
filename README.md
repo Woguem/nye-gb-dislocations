@@ -36,15 +36,21 @@ A U-Net reads a map of the **Nye dislocation-density tensor** of a grain boundar
 ## 📊 Key results
 
 <table align="center">
-<tr><th></th><th>Network</th><th>Best simple peak finder</th></tr>
-<tr><td><b>F1</b>, 53 unseen boundaries, 157 dislocations</td><td align="center"><b>0.869</b></td><td align="center">0.769</td></tr>
-<tr><td><b>Average precision</b>, [110] boundaries (dissociated cores)</td><td align="center"><b>0.82</b></td><td align="center">0.37</td></tr>
-<tr><td><b>Correct family</b></td><td align="center"><b>94 %</b></td><td align="center">84 %</td></tr>
-<tr><td><b>Burgers-vector error</b>, 50 % correlated noise</td><td align="center"><b>0.22 Å</b></td><td align="center">1.6 Å</td></tr>
-<tr><td><b>F1</b> at 3 Å resolution</td><td align="center"><b>0.82</b></td><td align="center">0.78</td></tr>
+<tr><th></th><th>Network</th><th>Simple methods</th></tr>
+<tr><td colspan="3"><i>Detection</i></td></tr>
+<tr><td><b>F1</b>, 53 unseen boundaries, 157 dislocations</td><td align="center"><b>0.869</b></td><td align="center">0.769 <sup>a</sup></td></tr>
+<tr><td><b>Average precision</b>, [110] boundaries (dissociated cores)</td><td align="center"><b>0.82</b></td><td align="center">0.37 <sup>a</sup></td></tr>
+<tr><td><b>F1</b> at 3 Å resolution</td><td align="center"><b>0.82</b></td><td align="center">0.78 <sup>a</sup></td></tr>
+<tr><td><b>Median position error</b></td><td align="center"><b>0.19 Å</b></td><td align="center">–</td></tr>
+<tr><td colspan="3"><i>Identification of the detected dislocations</i></td></tr>
+<tr><td><b>Correct family</b>, clean maps</td><td align="center"><b>94 %</b></td><td align="center">84 % <sup>b</sup></td></tr>
+<tr><td><b>Correct sign of the Burgers vector</b>, clean maps</td><td align="center"><b>99 %</b></td><td align="center">–</td></tr>
+<tr><td><b>Burgers-vector error</b> |Δb|, clean maps</td><td align="center">0.16 Å<br><sub>≈ 6 % of a perfect ½⟨110⟩ vector</sub></td><td align="center"><b>0.05 Å</b> <sup>b</sup></td></tr>
+<tr><td><b>Burgers-vector error</b> |Δb|, 50 % correlated noise</td><td align="center"><b>0.22 Å</b></td><td align="center">1.6 Å <sup>b</sup></td></tr>
+<tr><td><b>Correct family</b>, 50 % correlated noise</td><td align="center"><b>86 %</b></td><td align="center">18 % <sup>b</sup></td></tr>
 </table>
 
-<p align="center"><sub>Simple methods are tuned on the same templates and with a single setting, as the network. Full tables in the paper and its Supplementary Information.</sub></p>
+<p align="center"><sub><sup>a</sup> Best of two peak finders (local maxima, connected regions), which give positions only. <sup>b</sup> Local maxima + integral of the Nye tensor over the Voronoi cell of each detection (Stokes), which gives the Burgers vector and the family. |Δb| is the median distance between the predicted and the DXA Burgers vector of the correctly detected dislocations. All simple methods are tuned on the same templates and with a single setting, as the network. On clean maps the integral is the most accurate for b; the network is the most robust as soon as noise or close cores appear.</sub></p>
 
 > [!NOTE]
 > **Physically meaningful, not only close to the labels.** Over the whole angular range of the three tilt axes, the predicted spacings follow the **Frank–Bilby** construction; the predicted Burgers vector switches by itself from *a*⟨100⟩ to ½⟨110⟩ at 45° in [001] boundaries; the energy per predicted dislocation scales as **ln(D/b)** with the same slope as the reference dislocations; and the **twin-based** description of [110] boundaries is reproduced.
