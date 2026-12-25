@@ -32,7 +32,6 @@ from scipy.interpolate import griddata
 from scipy.spatial import cKDTree
 
 PIX = 0.5        # Å, comme les cartes d'entraînement
-ECHELLE = 0.06409  # Å^-1, échelle fixe du réseau (meta.json)
 
 
 # ------------------------------------------------------------------ colonnes
@@ -403,7 +402,7 @@ def analyse(xy, a, sortie=None, modele=None, redresser=True):
         import evaluation as ev
         import entrainement as en
         net = ev.Ensemble([modele])
-        H, B = net(M / ECHELLE)
+        H, B = net(M / net.scale)             # échelle fixe enregistrée dans le modèle (la même que pour les cartes simulées)
         dets = en.decode(H, B)
         marge = 5.0 / PIX
         dets = [q for q in dets if marge <= q[0] <= M.shape[1] - 1 - marge]

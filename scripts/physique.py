@@ -60,7 +60,7 @@ def low_angle_sets(rows):
                     if r["metal"] == metal and r["serie"] == s:
                         t = f(float(r["angle"]))
                         if 0 < t <= tmax:
-                            pts.append((np.radians(t), float(r["gamma_calcule"])))
+                            pts.append((np.radians(t), float(r["gamma_tschopp"] or r["gamma_calcule"])))      # énergies publiées, comme dans l'article
                 if len(pts) >= 3:
                     out.append((metal, s, name, ba, tmax, sorted(pts)))
     return out

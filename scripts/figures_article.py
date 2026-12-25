@@ -9,7 +9,7 @@ Figures (PDF vectoriel + PNG 300 dpi, largeur pleine page 180 mm) dans revision_
   fig5_physique        Frank-Bilby (espacement, parité, |b| prédit, erreur relative), Read-Shockley, E_d/K
   fig6_grands_angles   indicateurs de fiabilité (joints avec / sans référence) et profil d'énergie d'un exemple
   avec --supp : supp_joints/<joint>.png (une carte par joint) et figS_tuiles (tuiles d'entraînement augmentées)
-  avec --experimental : fig9_experimental, joints Al [111] Sigma13b et Sigma19b vus en HAADF-STEM : colonnes atomiques
+  avec --experimental : fig9_experimental, joint Al [111] Sigma13b vu en HAADF-STEM : colonnes atomiques
       (nye_image/<joint>/colonnes.csv, écrit par nye_image.py) et carte de Nye calculée sur l'image, avec les
       dislocations de la carte, les détections du réseau alpha_i3 seul (modeles/unet_c3_g0.pt) et celles de B1.
       La carte et les détections sont recalculées par nye_image.analyse : rien n'est lu dans les sorties imprimées.
@@ -196,7 +196,7 @@ def draw_joint(plt, ax, key, dets, labels, angles, tag="", xmax=None):
     ax.set_xlim(0, xmax if xmax else j.lx)
     ax.set_ylim(-11, 11)
     ax.grid(False)
-    n_dxa = sum(1 for l in j.labels if l["ok"] and abs(l["y"] - j.y_gb) < 12)
+    n_dxa = sum(1 for l in j.labels if l["ok"] and abs(l["y"] - j.y_gb) < 25)      # même bande que les détections
     ax.set_title(f"{m} {SER[s]}  θ = {fnum(angles.get(key)):.2f}°  ({len(dd)} predicted, {n_dxa} DXA)",
                  fontsize=7.5, loc="left")
     if tag:
@@ -286,12 +286,13 @@ def supp_joints(plt):
             ax.set_title(ax.get_title(loc="left") + (f"   [{role}]" if role else ""), fontsize=7.5, loc="left")
             fig.legend(handles=legend_handles(), loc="center left", bbox_to_anchor=(0.75, 0.6), fontsize=6.5)
             add_colorbar(fig, im, [0.2, 0.13, 0.4, 0.035])
-            fig.savefig(os.path.join(d, "_".join(key) + ".png"), dpi=200, bbox_inches="tight", pad_inches=0.05)
+            for ext in ("pdf", "png"):
+                fig.savefig(os.path.join(d, "_".join(key) + "." + ext), dpi=200, bbox_inches="tight", pad_inches=0.05)
             plt.close(fig)
         except Exception as e:
             print(f"  {'_'.join(key)} : {e}")
             plt.close("all")
-    print(f"  -> figures_npj/supp_joints/ ({len(os.listdir(d))} cartes)")
+    print(f"  -> figures_npj/supp_joints/ ({len(os.listdir(d))} fichiers, pdf et png)")
 
 
 def supp_tiles(plt, n=8):
@@ -705,7 +706,7 @@ def fig6(plt, example):
             ax.plot([fnum(r["angle"]) for r in q], [fnum(r["rang_energie_reseau_coeur"]) for r in q], mk[s], ms=3.8,
                     color=C_NET, mfc=fc or C_NET, mew=0.7, label=f"{SER[s]}, {'reliable' if fiable == 'oui' else 'not flagged'}" if q else None)
     ax.axhline(0.5, color="0.5", lw=0.6, ls=":")
-    ax.text(0.01, 0.49, " chance", transform=ax.get_yaxis_transform(), fontsize=6, color="0.4", ha="left", va="top")
+    ax.text(0.57, 0.49, "random", transform=ax.get_yaxis_transform(), fontsize=6, color="0.4", ha="center", va="top")
     ax.set_xlabel("misorientation θ (°)")
     ax.set_ylabel("energy rank at predicted cores")
     ax.set_title("Without a reference", fontsize=7.5)
@@ -830,7 +831,7 @@ def ann_oracle():
 
 def ann_tirages():
     T = read(os.path.join(REV, "pr_tirages", "tirages.csv"))
-    d = {(r["bruit"], round(float(r["niveau"]), 2), r["serie"], r["methode"]): (fnum(r["f1_moyen"]), fnum(r["f1_ecart_type"])) for r in T}
+    d = {(r["bruit"], round(float(r["niveau"]), 2), r["serie"], r["methode"]): (lambda v: (float(np.mean(v)), float(np.std(v, ddof=1))))([float(x) for x in r["tirages"].split()]) for r in T}
     uni = any(r["methode"] == "B1_unique" for r in T)
     if not uni:
         raise FileNotFoundError("pr_tirages/tirages.csv sans le réglage de l'article (relancer pr_et_tirages.py)")
@@ -918,6 +919,11 @@ def ann_parjoint():
     p = os.path.join(OUT, "espacements_tous.csv")
     if os.path.exists(p):
         fb = {(r["metal"], r["serie"], str(r["numero"])): r for r in read(p)}
+    ndet = {}
+    for d in read(os.path.join(EVAL, "detections.csv")):
+        if d["methode"] == "reseau" and d["bruit"] == "aucun":
+            c = (d["metal"], d["serie"], str(d["numero"]))
+            ndet[c] = ndet.get(c, 0) + 1
     role_en = {"test": "test", "gabarit": "template", "nye_invalide": "outside"}
     ref_en = {"dxa": "DXA", "cristallo_001": "Frank", "aucune": "none"}
     P.sort(key=lambda r: (r["serie"], r["metal"] != "Cu", fnum(r["angle"])))
@@ -925,7 +931,7 @@ def ann_parjoint():
             "\\caption{Results of the ensemble network on every boundary, clean maps. Role: template (training), test, or outside the "
             "validity domain. Reference: DXA lines, Frank's formula ([001] without DXA) or none. $N_{\\mathrm{pred}}$: number of "
             "predicted dislocations within $\\pm25$~\\AA{} of the boundary. $N_{\\mathrm{FB}}$: number expected from Frank's formula "
-            "(nearest reference, crystal or $\\Sigma3$; templates: --). TP, FP, FN: matched, extra and missed dislocations against DXA. Family: fraction of TP with the DXA family. "
+            "(nearest reference, crystal or $\\Sigma3$; templates: --). $N_{\\mathrm{DXA}}$: reliable DXA labels. TP, FP, FN: matched, extra and missed dislocations against DXA; detections within 4~\\AA{} of an uncertain DXA label are ignored, so that TP$+$FP can be smaller than $N_{\\mathrm{pred}}$. Family: fraction of TP with the DXA family. "
             "$|\\Delta\\mathbf{b}|$: median Burgers-vector error (\\AA).}\\label{tab:S_parjoint}\\\\",
             "\\toprule",
             "Metal & Axis & \\# & $\\theta$ ($^\\circ$) & Role & Ref. & $N_{\\mathrm{pred}}$ & $N_{\\mathrm{FB}}$ & $N_{\\mathrm{DXA}}$ & TP & FP & FN & Family / $|\\Delta\\mathbf{b}|$ \\\\",
@@ -934,7 +940,7 @@ def ann_parjoint():
             "Metal & Axis & \\# & $\\theta$ ($^\\circ$) & Role & Ref. & $N_{\\mathrm{pred}}$ & $N_{\\mathrm{FB}}$ & $N_{\\mathrm{DXA}}$ & TP & FP & FN & Family / $|\\Delta\\mathbf{b}|$ \\\\",
             "\\midrule", "\\endhead", "\\bottomrule", "\\endfoot"]
     for r in P:
-        n_pred = int(fnum(r["vp"]) + fnum(r["fp"])) if r["vp"] != "" else 0
+        n_pred = ndet.get((r["metal"], r["serie"], str(r["numero"])), 0)      # toutes les détections, y compris près d'une étiquette incertaine
         nfb = "--"
         if (r["metal"], r["serie"], str(r["numero"])) in fb:
             f = fb[(r["metal"], r["serie"], str(r["numero"]))]
@@ -960,9 +966,9 @@ def ann_cartes():
         grp = names[i:i + 4]
         out.append("\\begin{figure}[p]\\centering")
         for n in grp:
-            out.append(f"\\includegraphics[width=\\textwidth]{{supp_joints/{n}.png}}\\\\[2pt]")
+            out.append(f"\\includegraphics[width=\\textwidth,height=0.21\\textheight,keepaspectratio]{{supp_joints/{n}}}\\\\[2pt]")
         first, last = grp[0].replace("_", " "), grp[-1].replace("_", " ")
-        out.append(f"\\caption{{Maps of all boundaries ({first} to {last}). Same conventions as Fig.~3 of the main text.}}")
+        out.append(f"\\caption{{Maps of the boundaries with DXA lines ({first} to {last}). Same conventions as Fig.~\\ref{{M-fig:examples}}.}}")
         out.append("\\end{figure}\\clearpage")
     write_tex("figS_cartes.tex", "\n".join(out) + "\n")
 
@@ -1333,8 +1339,8 @@ def fig_physique(plt, tab):
             nb += 1
     ax.plot([0.2, 1.15], [0.2, 1.15], "-", color="0.5", lw=0.7, zorder=1)
     ax.set_xlim(0.2, 1.15); ax.set_ylim(0.2, 1.15)
-    ax.set_xlabel("mean |b| / a, DXA")
-    ax.set_ylabel("mean |b| / a, network")
+    ax.set_xlabel("r.m.s. |b| / a, DXA")
+    ax.set_ylabel("r.m.s. |b| / a, network")
     ax.set_title("Burgers vector", fontsize=8)
     print(f"\n  |b| réseau contre DXA : {nb} joints avec étiquettes DXA fiables")
     # (c) contenu de Burgers total : prédit (plein) et DXA (ouvert) contre Frank, référence la plus proche
@@ -1414,15 +1420,22 @@ def fig_physique(plt, tab):
             for r in tp:
                 ptc(r["lnDb_pred"], r["EdK_pred"], r)
             if len(tp) >= 4:
-                x = np.array([r["lnDb_pred"] for r in tp]); y = np.array([r["EdK_pred"] for r in tp])
+                # [001] : la droite exclut les joints où le réseau trouve moins de la moitié du nombre de Frank-Bilby
+                # (échec du réseau) ; la pente avec tous les joints est donnée aussi (légende et journal)
+                p_tous = np.polyfit([r["lnDb_pred"] for r in tp], [r["EdK_pred"] for r in tp], 1)[0]
+                rate = [r for r in tp if s == "stgb001" and r["n_pred"] < 0.5 * r["N_reference_proche"]]
+                tf = [r for r in tp if r not in rate]
+                x = np.array([r["lnDb_pred"] for r in tf]); y = np.array([r["EdK_pred"] for r in tf])
                 p, c = np.polyfit(x, y, 1)
                 xx = np.linspace(x.min(), x.max(), 20)
                 ls = "-" if m == "Cu" else "--"
                 ax.plot(xx, p * xx + c, ls, color=C_AX[s], lw=1.0)
                 pd_ = np.polyfit([r["lnDb_dxa"] for r in dd], [r["EdK_dxa"] for r in dd], 1)[0] if len(dd) >= 4 else np.nan
                 leg.append((Line2D([], [], color=C_AX[s], ls=ls, lw=1.0),
-                            f"{m} {SER[s]}: slope {p:.2f}" + (f" (DXA {pd_:.2f})" if np.isfinite(pd_) else "")))
-                print(f"    {m} {SER[s]} : réseau pente {p:.2f} (n = {len(tp)}) ; DXA pente "
+                            f"{m} {SER[s]}: slope {p:.2f}" + (f" (DXA {pd_:.2f})" if np.isfinite(pd_) else "")
+                            + (f"\n   ({len(rate)} failed GBs excluded; all: {p_tous:.1f})" if rate else "")))
+                print(f"    {m} {SER[s]} : réseau pente {p:.2f} (n = {len(tf)}"
+                      + (f", sans {len(rate)} joints ratés ; tous les joints : {p_tous:.2f}, n = {len(tp)}" if rate else "") + ") ; DXA pente "
                       + (f"{pd_:.2f} (n = {len(dd)})" if np.isfinite(pd_) else f"non ajustée (n = {len(dd)})"))
     ax.set_ylim(ylo, yhi)
     ax.set_xlabel("ln(D / b)")
@@ -1450,15 +1463,14 @@ def fig_physique(plt, tab):
 
 
 # ============================================================
-# Fig. 9 : images expérimentales (HAADF-STEM, Al [111])
-EXP_JOINTS = [("sigma13b", r"Al $\Sigma13b$ [111]")]   # Sigma19b : voir le test de rotation (SI S15)
+# Fig. 9 : image expérimentale (HAADF-STEM, Al [111])
+EXP_JOINTS = [("sigma13b", r"Al $\Sigma13b$ [111]")]
 EXP_A = 4.05            # Å, Al
 EXP_DONNEES = os.path.join(os.path.dirname(REV), "donnees_stem_al111")
 EXP_IMAGES = {          # image et binning utilisés par nye_image.py pour écrire nye_image/<joint>/colonnes.csv
     "sigma13b": dict(fichier="1616 15.5 Mx HAADF_Sigma 13b_Symmetric_variant_I_Figure 2(b).emd", binning=1),
-    "sigma19b": dict(fichier="1230 STEM HAADF_Sigma 19b_Symmetric_variant_II_Figure 6(a).emd", binning=4),
 }
-EXP_ZONE = {}           # zone x0,x1,y0,y1 (Å) si --zone a été utilisée avec nye_image.py, ex. {"sigma19b": (0, 120, 0, 90)}
+EXP_ZONE = {}           # zone x0,x1,y0,y1 (Å) si --zone a été utilisée avec nye_image.py, ex. {"sigma13b": (0, 60, 0, 60)}
 
 
 def exp_resultats(nom):

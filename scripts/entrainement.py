@@ -251,7 +251,8 @@ def main():
         if s["f1"] > best:
             best = s["f1"]
             torch.save(dict(etat=net.state_dict(), config=dict(vars(a), canaux_idx=ch, familles=je.FAMILIES,
-                                                               echelle=bank.scale, base=a.base, nom=name),
+                                                               echelle=bank.scale, base=a.base, nom=name,
+                                                               pic_entier=je.PIC_ENTIER),
                             epoque=ep + 1, validation=s), os.path.join(OUT, f"unet_{name}.pt"))
             flag = "  *"
         print(f"[{name}] ép {ep + 1:3d}/{a.epoques}  perte heat={row['perte_heat']:.4f} b={row['perte_b']:.4f} | "

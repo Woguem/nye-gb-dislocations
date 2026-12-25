@@ -67,6 +67,8 @@ PASTE_R = (3.5, 5.0)    # Å : rayon plein / rayon de coupure du cœur découpé
 PAIR_DIST = (3.5, 6.0)  # Å
 MAX_LABELS = 24
 HEAT_SIGMA = 1.5        # px
+PIC_ENTIER = True       # v4 : H = 1 au pixel le plus proche de chaque cœur fiable (sinon ~14 % des cœurs seulement
+                        # ont un pixel H > 0,99, donc un signal positif dans la perte focale)
 B_RADIUS = 2.0          # px : rayon où la régression de b est supervisée
 IGNORE_R = 4.0          # Å : zone ignorée autour d'une étiquette non fiable
 VORONOI_HALF = 6.0      # Å : demi-hauteur de la bande d'intégration autour du joint
@@ -317,6 +319,10 @@ def make_targets(A):
             keep[r2 <= (IGNORE_R / PIX) ** 2] = 0
             continue
         heat[int(fam)] = np.maximum(heat[int(fam)], np.exp(-r2 / (2 * HEAT_SIGMA ** 2)))
+        if PIC_ENTIER:
+            i, k = int(round(float(px))), int(round(float(py)))
+            if 0 <= i < TILE and 0 <= k < TILE:
+                heat[int(fam), i, k] = 1.0
         m = r2 <= B_RADIUS ** 2
         breg[:, m] = np.array([bx, by, bz], np.float32)[:, None]
         bmask[m] = 1
@@ -438,7 +444,7 @@ def main():
                 res_p=RES_P, res_range_A=RES_RANGE,
                 intensity=INTENSITY, noise_p=NOISE_P, noise_max=NOISE_MAX, corr_len_px=CORR_LEN,
                 noise_train=["blanc", "correle"], noise_test_only=["rayures"], paste_p=PASTE_P,
-                pair_dist_A=PAIR_DIST, heat_sigma_px=HEAT_SIGMA, b_radius_px=B_RADIUS, ignore_r_A=IGNORE_R,
+                pair_dist_A=PAIR_DIST, heat_sigma_px=HEAT_SIGMA, pic_entier=PIC_ENTIER, b_radius_px=B_RADIUS, ignore_r_A=IGNORE_R,
                 labels_columns=["px", "py", "famille(-1=ignorée)", "bx_A", "by_A", "bz_A", "présent"],
                 axes="tuile[c, ix, iy] : axe 1 = x (le long du joint), axe 2 = y (normale au joint)")
     with open(os.path.join(OUT, "meta.json"), "w") as fh:
