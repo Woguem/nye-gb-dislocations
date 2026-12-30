@@ -266,7 +266,7 @@ def main():
             e_dxa = on_peaks(xd, peaks, jj.lx)
             rk_dxa = energy_rank(xd, xs_e, prof, jj.lx)
             rk_dxa_c = energy_rank(xd, xs_e, core, jj.lx)
-        fiable = (S[0.2] >= THR["S20"]) and (np.isnan(cual) or cual >= THR["cual"]) and (np.isnan(famc) or famc >= THR["fam"])
+        fiable = (round(S[0.2], 6) >= THR["S20"]) and (cual >= THR["cual"]) and (famc >= THR["fam"])
         rows.append(dict(metal=m, serie=s, numero=n, angle=r0["angle"], role=r0["role"],
                          reference=ref if (ref != "dxa" or juste) else "aucune", juste=juste, n_det=len(P),
                          S10=round(S[0.1], 3), S20=round(S[0.2], 3), cu_al=round(cual, 3) if not np.isnan(cual) else "",

@@ -1466,6 +1466,7 @@ def fig_physique(plt, tab):
 # Fig. 9 : image expérimentale (HAADF-STEM, Al [111])
 EXP_JOINTS = [("sigma13b", r"Al $\Sigma13b$ [111]")]
 EXP_A = 4.05            # Å, Al
+EXP_THETA = {"sigma13b": "26.8 ± 0.5°"}      # désorientation publiée par les auteurs de l'image (Saood et al. 2024, tableau 1)
 EXP_DONNEES = os.path.join(os.path.dirname(REV), "donnees_stem_al111")
 EXP_IMAGES = {          # image et binning utilisés par nye_image.py pour écrire nye_image/<joint>/colonnes.csv
     "sigma13b": dict(fichier="1616 15.5 Mx HAADF_Sigma 13b_Symmetric_variant_I_Figure 2(b).emd", binning=1),
@@ -1541,7 +1542,7 @@ def fig9_experimental(plt):
         else:
             xy = res["xy"]
             ax.plot(xy[:, 0], xy[:, 1] - yg, ".", ms=2, color="0.2", mew=0)
-        ax.set_title(f"{titre}: HAADF-STEM image (θ = {res['theta']:.1f}°, Frank check {ratio:.3f})",
+        ax.set_title(f"{titre}: HAADF-STEM image (θ = {EXP_THETA[nom]})",
                      fontsize=7.5, loc="left")
         letter(ax, "a", dx=-0.1)
         axes = [ax]
