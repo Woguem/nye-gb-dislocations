@@ -92,7 +92,6 @@ flowchart LR
 | 🧠 [`modeles/`](modeles) | `unet_c9_g0/1/2.pt`: the **ensemble** of the paper (9 Nye components) · `unet_c3_g0.pt`: only α<sub>i3</sub> · `unet_c9_sanspaires_g0.pt`: without synthetic close pairs · `meta.json`: fixed scale *s* = 0.11316 Å⁻¹ |
 | 🏷️ [`etiquettes/`](etiquettes) | `etiquettes.csv`: DXA labels (position, family, Burgers vector, reliability) of the 136 boundaries |
 | 🗺️ [`maps/`](maps) | Nye map, DXA labels and predictions of the **77 boundaries with DXA lines**, one PDF per boundary, named after the metal, the tilt axis and the boundary number (`Cu_stgb001_5.pdf`: boundary 5 of the Cu [001] series) |
-| 📄 [`repository_document.pdf`](repository_document.pdf) | the same maps in one file, additional schematics of the training tiles and the list of the verification tests |
 
 ---
 
@@ -152,7 +151,7 @@ Each script describes its options and outputs in its first lines. Run them from 
 | 9 | `analyse_grands_angles.py` | reference-free reliability indicators |
 | 10 | `physique.py`, `figures_article.py`, `vues_atomiques.py` | Frank–Bilby analysis, figures and tables |
 | 11 | `nye_image.py`, `figures_article.py --experimental` | test on an experimental image: atomic columns of a HAADF-STEM image → Nye map → network (Al Σ13b [111]) |
-| 12 | `v_fonctions.py`, `v_miroir.py`, `verif_etape1.py`, `verif_etape2.py`, `verif_bande.py` | verification tests (list in `repository_document.pdf`) |
+| 12 | `v_fonctions.py`, `v_miroir.py`, `verif_etape1.py`, `verif_etape2.py`, `verif_bande.py` | verification tests |
 
 The HAADF-STEM image is not redistributed. It is available from Saood et al. at [doi:10.5281/zenodo.10491520](https://doi.org/10.5281/zenodo.10491520); `nye_image.py --test` checks the procedure on synthetic bicrystals without any image.
 
